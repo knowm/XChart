@@ -745,6 +745,16 @@ To use XChart with the Scala Build Tool (SBT) add the following to your build.sb
 libraryDependencies += "org.knowm.xchart" % "xchart" % "3.9.0" exclude("de.erichseifert.vectorgraphics2d", "VectorGraphics2D") withSources()
 ```
 
+In the unreleased development version, Scala callers can use category lists with primitive arrays
+for both adding and updating series. These methods are not available in the 3.9.0 dependency shown above:
+
+```scala
+import scala.jdk.CollectionConverters._
+val categories = List("A", "B").asJava
+chart.addSeriesWithIntValues("values", categories, Array(3, 1))
+chart.updateCategorySeriesWithDoubleValues("values", categories, Array(4.5, 2.0))
+```
+
 ## Building with Maven
 
  Instruction                  | Command                                       
