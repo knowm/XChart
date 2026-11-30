@@ -68,7 +68,7 @@ public class PlotContent_Category<ST extends CategoryStyler, S extends CategoryS
     int seriesCounter = 0;
     double[] accumulatedStackOffsetPos = new double[numCategories];
     double[] accumulatedStackOffsetNeg = new double[numCategories];
-    double[] accumulatedStackOffsetTotalYOffset = new double[numCategories];
+    double[] stackTotalLabelYByCategory = new double[numCategories];
 
     // For stacked area charts, each series is drawn as a filled band between the previous series'
     // cumulative line (the floor) and its own cumulative line. Positive and negative stacks grow
@@ -242,7 +242,7 @@ public class PlotContent_Category<ST extends CategoryStyler, S extends CategoryS
         // Record the first series yOffset value, update totalYOffset value
         // when next is greater then 0
         if (seriesCounter == 0 || next > 0) {
-          accumulatedStackOffsetTotalYOffset[categoryCounter] = yOffset;
+          stackTotalLabelYByCategory[categoryCounter] = yOffset;
         }
 
         double zeroTransform =
@@ -353,7 +353,7 @@ public class PlotContent_Category<ST extends CategoryStyler, S extends CategoryS
             double totalNext =
                 accumulatedStackOffsetPos[categoryCounter - 1]
                     - accumulatedStackOffsetNeg[categoryCounter - 1];
-            double totalYOffset = accumulatedStackOffsetTotalYOffset[categoryCounter - 1];
+            double totalYOffset = stackTotalLabelYByCategory[categoryCounter - 1];
             drawLabels(
                 g,
                 totalNext,
