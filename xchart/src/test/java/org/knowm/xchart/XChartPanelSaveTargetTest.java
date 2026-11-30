@@ -16,7 +16,7 @@ public class XChartPanelSaveTargetTest {
   /** Builds the same filter instances the Save As dialog installs. */
   private static FileFilter filter(String suffix) {
 
-    return new XChartPanel.SuffixSaveFilter(suffix);
+    return new ChartFileDialogs.SuffixSaveFilter(suffix);
   }
 
   @Test
@@ -24,18 +24,24 @@ public class XChartPanelSaveTargetTest {
 
     // The case that made the bug bite: "chart" is written as "chart.png", so an overwrite check
     // against the raw selection would never fire.
-    assertEquals("chart.png", XChartPanel.resolveSaveTarget(new File("chart"), filter("png")).getName());
-    assertEquals("chart.jpg", XChartPanel.resolveSaveTarget(new File("chart"), filter("jpg")).getName());
-    assertEquals("chart.pdf", XChartPanel.resolveSaveTarget(new File("chart"), filter("pdf")).getName());
+    assertEquals(
+        "chart.png",
+        ChartFileDialogs.resolveSaveTarget(new File("chart"), filter("png")).getName());
+    assertEquals(
+        "chart.jpg",
+        ChartFileDialogs.resolveSaveTarget(new File("chart"), filter("jpg")).getName());
+    assertEquals(
+        "chart.pdf",
+        ChartFileDialogs.resolveSaveTarget(new File("chart"), filter("pdf")).getName());
   }
 
   @Test
   public void testExtensionIsNotDuplicatedWhenTheUserTypesIt() {
 
     assertEquals(
-        "chart.png", XChartPanel.resolveSaveTarget(new File("chart.png"), filter("png")).getName());
+        "chart.png", ChartFileDialogs.resolveSaveTarget(new File("chart.png"), filter("png")).getName());
     assertEquals(
-        "chart.svg", XChartPanel.resolveSaveTarget(new File("chart.svg"), filter("svg")).getName());
+        "chart.svg", ChartFileDialogs.resolveSaveTarget(new File("chart.svg"), filter("svg")).getName());
   }
 
   @Test
@@ -45,25 +51,33 @@ public class XChartPanelSaveTargetTest {
     String selected = "chart";
     assertEquals(
         BitmapEncoder.addFileExtension(selected, BitmapEncoder.BitmapFormat.GIF),
-        XChartPanel.resolveSaveTarget(new File(selected), filter("gif")).getPath());
+        ChartFileDialogs.resolveSaveTarget(new File(selected), filter("gif")).getPath());
     assertEquals(
         VectorGraphicsEncoder.addFileExtension(
             selected, VectorGraphicsEncoder.VectorGraphicsFormat.EPS),
-        XChartPanel.resolveSaveTarget(new File(selected), filter("eps")).getPath());
+        ChartFileDialogs.resolveSaveTarget(new File(selected), filter("eps")).getPath());
   }
 
   @Test
   public void testNullFilterFallsBackToPng() {
 
     // Mirrors the encoder the dialog used for a null filter before this change.
-    assertEquals("png", XChartPanel.suffixOf(null));
-    assertEquals("chart.png", XChartPanel.resolveSaveTarget(new File("chart"), null).getName());
+    assertEquals(
+        "png",
+        ChartFileDialogs.suffixOf(null));
+    assertEquals(
+        "chart.png",
+        ChartFileDialogs.resolveSaveTarget(new File("chart"), null).getName());
   }
 
   @Test
   public void testSuffixIsReadFromTheFilterRatherThanItsDescription() {
 
-    assertEquals("eps", XChartPanel.suffixOf(filter("eps")));
-    assertEquals("bmp", XChartPanel.suffixOf(filter("bmp")));
+    assertEquals(
+        "eps",
+        ChartFileDialogs.suffixOf(filter("eps")));
+    assertEquals(
+        "bmp",
+        ChartFileDialogs.suffixOf(filter("bmp")));
   }
 }

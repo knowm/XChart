@@ -68,7 +68,7 @@ public class PlotContent_Category<ST extends CategoryStyler, S extends CategoryS
     int seriesCounter = 0;
     double[] accumulatedStackOffsetPos = new double[numCategories];
     double[] accumulatedStackOffsetNeg = new double[numCategories];
-    double[] accumulatedStackOffsetTotalYOffset = new double[numCategories];
+    double[] stackTotalLabelYByCategory = new double[numCategories];
 
     // For stacked area charts, each series is drawn as a filled band between the previous series'
     // cumulative line (the floor) and its own cumulative line. Positive and negative stacks grow
@@ -190,14 +190,18 @@ public class PlotContent_Category<ST extends CategoryStyler, S extends CategoryS
             }
             break;
           case 0: // span chart
+            CategorySeriesRenderStyle styleForBaseline =
+                series.getChartCategorySeriesRenderStyle().orElseThrow();
+
+            // On an axis that spans zero, these styles draw from zero to the data value.
+            boolean usesZeroBaseline =
+                styleForBaseline == CategorySeriesRenderStyle.Bar
+                    || styleForBaseline == CategorySeriesRenderStyle.Stick
+                    || styleForBaseline == CategorySeriesRenderStyle.SteppedBar;
+
             if (y >= 0.0) { // positive
               yTop = y;
-              if (series.getChartCategorySeriesRenderStyle().orElseThrow()
-                      == CategorySeriesRenderStyle.Bar
-                  || series.getChartCategorySeriesRenderStyle().orElseThrow()
-                      == CategorySeriesRenderStyle.Stick
-                  || series.getChartCategorySeriesRenderStyle().orElseThrow()
-                      == CategorySeriesRenderStyle.SteppedBar) {
+              if (usesZeroBaseline) {
                 yBottom = 0.0;
               } else {
                 yBottom = y;
@@ -211,16 +215,11 @@ public class PlotContent_Category<ST extends CategoryStyler, S extends CategoryS
                 accumulatedStackOffsetPos[categoryCounter] += y;
               }
             } else {
-              if (series.getChartCategorySeriesRenderStyle().orElseThrow()
-                      == CategorySeriesRenderStyle.Bar
-                  || series.getChartCategorySeriesRenderStyle().orElseThrow()
-                      == CategorySeriesRenderStyle.Stick
-                  || series.getChartCategorySeriesRenderStyle().orElseThrow()
-                      == CategorySeriesRenderStyle.SteppedBar) {
+              if (usesZeroBaseline) {
                 yTop = 0.0;
               } else {
-                yTop = y; // yTransform uses yTop, and for non-bars and stick, it's the same as
-                // yBottom.
+                // Styles without a zero baseline use the data value for both endpoints.
+                yTop = y;
               }
               yBottom = y;
               if (seriesStacked && !series.isOverlapped()) {
@@ -243,7 +242,7 @@ public class PlotContent_Category<ST extends CategoryStyler, S extends CategoryS
         // Record the first series yOffset value, update totalYOffset value
         // when next is greater then 0
         if (seriesCounter == 0 || next > 0) {
-          accumulatedStackOffsetTotalYOffset[categoryCounter] = yOffset;
+          stackTotalLabelYByCategory[categoryCounter] = yOffset;
         }
 
         double zeroTransform =
@@ -354,7 +353,7 @@ public class PlotContent_Category<ST extends CategoryStyler, S extends CategoryS
             double totalNext =
                 accumulatedStackOffsetPos[categoryCounter - 1]
                     - accumulatedStackOffsetNeg[categoryCounter - 1];
-            double totalYOffset = accumulatedStackOffsetTotalYOffset[categoryCounter - 1];
+            double totalYOffset = stackTotalLabelYByCategory[categoryCounter - 1];
             drawLabels(
                 g,
                 totalNext,
