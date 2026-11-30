@@ -190,14 +190,18 @@ public class PlotContent_Category<ST extends CategoryStyler, S extends CategoryS
             }
             break;
           case 0: // span chart
+            CategorySeriesRenderStyle styleForBaseline =
+                series.getChartCategorySeriesRenderStyle().orElseThrow();
+
+            // On an axis that spans zero, these styles draw from zero to the data value.
+            boolean usesZeroBaseline =
+                styleForBaseline == CategorySeriesRenderStyle.Bar
+                    || styleForBaseline == CategorySeriesRenderStyle.Stick
+                    || styleForBaseline == CategorySeriesRenderStyle.SteppedBar;
+
             if (y >= 0.0) { // positive
               yTop = y;
-              if (series.getChartCategorySeriesRenderStyle().orElseThrow()
-                      == CategorySeriesRenderStyle.Bar
-                  || series.getChartCategorySeriesRenderStyle().orElseThrow()
-                      == CategorySeriesRenderStyle.Stick
-                  || series.getChartCategorySeriesRenderStyle().orElseThrow()
-                      == CategorySeriesRenderStyle.SteppedBar) {
+              if (usesZeroBaseline) {
                 yBottom = 0.0;
               } else {
                 yBottom = y;
@@ -211,16 +215,11 @@ public class PlotContent_Category<ST extends CategoryStyler, S extends CategoryS
                 accumulatedStackOffsetPos[categoryCounter] += y;
               }
             } else {
-              if (series.getChartCategorySeriesRenderStyle().orElseThrow()
-                      == CategorySeriesRenderStyle.Bar
-                  || series.getChartCategorySeriesRenderStyle().orElseThrow()
-                      == CategorySeriesRenderStyle.Stick
-                  || series.getChartCategorySeriesRenderStyle().orElseThrow()
-                      == CategorySeriesRenderStyle.SteppedBar) {
+              if (usesZeroBaseline) {
                 yTop = 0.0;
               } else {
-                yTop = y; // yTransform uses yTop, and for non-bars and stick, it's the same as
-                // yBottom.
+                // Styles without a zero baseline use the data value for both endpoints.
+                yTop = y;
               }
               yBottom = y;
               if (seriesStacked && !series.isOverlapped()) {
