@@ -3,9 +3,11 @@ package org.knowm.xchart;
 import java.awt.Graphics2D;
 import java.time.temporal.Temporal;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.knowm.xchart.internal.Utils;
 import org.knowm.xchart.internal.chartpart.AxisPair;
 import org.knowm.xchart.internal.chartpart.AxesChart;
@@ -437,10 +439,28 @@ public class XYChart extends AxesChart<XYStyler, XYSeries> {
             getStyler().getSeriesColors(),
             getStyler().getSeriesMarkers(),
             getStyler().getSeriesLines());
+    // a series without a style skips the styles that other series already have, so that a series
+    // added after another one was removed does not get the style of an existing series
+    Set<SeriesColorMarkerLineStyle> stylesInUse = new HashSet<>();
+    for (XYSeries series : seriesMap.values()) {
+      stylesInUse.add(
+          new SeriesColorMarkerLineStyle(
+              series.getLineColor(), series.getMarker(), series.getLineStyle()));
+    }
     for (XYSeries series : seriesMap.values()) {
 
-      SeriesColorMarkerLineStyle seriesColorMarkerLineStyle =
-          seriesColorMarkerLineStyleCycler.getNextSeriesColorMarkerLineStyle();
+      SeriesColorMarkerLineStyle seriesColorMarkerLineStyle;
+      if (series.getLineColor() == null
+          || series.getMarker() == null
+          || series.getLineStyle() == null) { // has no style yet
+        seriesColorMarkerLineStyle =
+            seriesColorMarkerLineStyleCycler.getNextSeriesColorMarkerLineStyle(
+                stylesInUse::contains);
+        stylesInUse.add(seriesColorMarkerLineStyle);
+      } else {
+        seriesColorMarkerLineStyle =
+            seriesColorMarkerLineStyleCycler.getNextSeriesColorMarkerLineStyle();
+      }
 
       if (series.getLineStyle() == null) { // wasn't set manually
         series.setLineStyle(seriesColorMarkerLineStyle.getStroke());
