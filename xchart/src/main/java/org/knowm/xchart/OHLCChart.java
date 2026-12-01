@@ -5,9 +5,11 @@ import java.awt.Font;
 import java.awt.Graphics2D;
 import java.time.temporal.Temporal;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.knowm.xchart.OHLCSeries.OHLCSeriesRenderStyle;
 import org.knowm.xchart.internal.Utils;
 import org.knowm.xchart.internal.chartpart.AxisPair;
@@ -844,10 +846,28 @@ public class OHLCChart extends AxesChart<OHLCStyler, OHLCSeries> {
             getStyler().getSeriesColors(),
             getStyler().getSeriesMarkers(),
             getStyler().getSeriesLines());
+    // a series without a style skips the styles that other series already have, so that a series
+    // added after another one was removed does not get the style of an existing series
+    Set<SeriesColorMarkerLineStyle> stylesInUse = new HashSet<>();
+    for (OHLCSeries series : seriesMap.values()) {
+      stylesInUse.add(
+          new SeriesColorMarkerLineStyle(
+              series.getFillColor(), series.getMarker(), series.getLineStyle()));
+    }
     for (OHLCSeries series : seriesMap.values()) {
 
-      SeriesColorMarkerLineStyle seriesColorMarkerLineStyle =
-          seriesColorMarkerLineStyleCycler.getNextSeriesColorMarkerLineStyle();
+      SeriesColorMarkerLineStyle seriesColorMarkerLineStyle;
+      if (series.getFillColor() == null
+          || series.getMarker() == null
+          || series.getLineStyle() == null) { // has no style yet
+        seriesColorMarkerLineStyle =
+            seriesColorMarkerLineStyleCycler.getNextSeriesColorMarkerLineStyle(
+                stylesInUse::contains);
+        stylesInUse.add(seriesColorMarkerLineStyle);
+      } else {
+        seriesColorMarkerLineStyle =
+            seriesColorMarkerLineStyleCycler.getNextSeriesColorMarkerLineStyle();
+      }
 
       if (series.getLineStyle() == null) { // wasn't set manually
         series.setLineStyle(seriesColorMarkerLineStyle.getStroke());
