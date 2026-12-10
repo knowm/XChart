@@ -163,6 +163,39 @@ class YAxisGroupTickSpacingTest {
     assertThat(after.getTickLocations()).isEqualTo(before.getTickLocations());
   }
 
+  @Test
+  void fractionalIntervalsFollowThePixelMinimum() {
+    XYStyler styler = new XYStyler();
+    styler.setPlotContentSize(1);
+    styler.setYAxisTickMarkSpacingHint(40);
+    List<Double> data = Arrays.asList(-6.0, -3.0, 0.0, 3.0, 6.0);
+    for (int height : new int[] {240, 120}) {
+      AxisTickCalculator_Number automatic =
+          new AxisTickCalculator_Number(Axis_.Direction.Y, height, -6, 6, data, styler, 0);
+      assertThat(styler.setYAxisGroupTickInterval(1, 2.5)).isSameAs(styler);
+      AxisTickCalculator_Number ticks =
+          new AxisTickCalculator_Number(Axis_.Direction.Y, height, -6, 6, data, styler, 1);
+      if (height == 240) {
+        assertThat(ticks.getTickLabels()).containsExactly("-5", "-2.5", "0", "2.5", "5");
+      } else {
+        assertThat(ticks.getTickLabels()).containsExactly("-5", "0", "5");
+      }
+      for (int i = 1; i < ticks.getTickLocations().size(); i++) {
+        assertThat(ticks.getTickLocations().get(i) - ticks.getTickLocations().get(i - 1))
+            .isGreaterThanOrEqualTo(40.0);
+      }
+      assertThat(new AxisTickCalculator_Number(Axis_.Direction.Y, height, -6, 6, data, styler, 0)
+          .getTickLocations()).isEqualTo(automatic.getTickLocations());
+      styler.setYAxisGroupTickInterval(1, null);
+      assertThat(new AxisTickCalculator_Number(Axis_.Direction.Y, height, -6, 6, data, styler, 1)
+          .getTickLocations()).isEqualTo(automatic.getTickLocations());
+    }
+    for (double invalid : new double[] {0, -1, Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY}) {
+      assertThatThrownBy(() -> styler.setYAxisGroupTickInterval(1, invalid))
+          .isInstanceOf(IllegalArgumentException.class);
+    }
+  }
+
   private XYChart chart() {
     XYChart chart = new XYChartBuilder().width(800).height(600).build();
     double[] x = {0, 1, 2, 3, 4, 5};
