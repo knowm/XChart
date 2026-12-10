@@ -31,6 +31,7 @@ public abstract class AxesChartStyler extends Styler {
   private int xAxisTickMarkSpacingHint;
   private int yAxisTickMarkSpacingHint;
   private Map<Integer, Integer> yAxisTickMarkSpacingHintMap;
+  private final Map<Integer, Double> yAxisTickIntervals = new HashMap<>();
   private boolean isXAxisLogarithmic;
   private boolean isYAxisLogarithmic;
   private Double xAxisMin;
@@ -486,6 +487,27 @@ public abstract class AxesChartStyler extends Styler {
         throw new IllegalArgumentException("yAxisTickMarkSpacingHint cannot be less than 0 !!!");
       }
       yAxisTickMarkSpacingHintMap.put(yAxisGroup, yAxisTickMarkSpacingHint);
+    }
+    return this;
+  }
+
+  /** Returns the group's interval in linear Y-axis units, or {@code null} for automatic ticks. */
+  public Double getYAxisGroupTickInterval(int group) {
+    return yAxisTickIntervals.get(group);
+  }
+
+  /**
+   * Sets a positive finite interval in linear Y-axis units. Ticks use the smallest multiple
+   * that satisfies the pixel spacing hint. Synchronized axes follow their master.
+   * Pass {@code null} to restore automatic ticks.
+   */
+  public AxesChartStyler setYAxisGroupTickInterval(int group, Double interval) {
+    if (interval == null) {
+      yAxisTickIntervals.remove(group);
+    } else if (!Double.isFinite(interval) || interval <= 0) {
+      throw new IllegalArgumentException("Tick interval must be positive and finite");
+    } else {
+      yAxisTickIntervals.put(group, interval);
     }
     return this;
   }
