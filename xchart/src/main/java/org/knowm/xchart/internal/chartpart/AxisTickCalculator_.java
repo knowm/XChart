@@ -191,6 +191,13 @@ public abstract class AxisTickCalculator_ implements AxisTickCalculator {
     return groupHint != null ? groupHint : styler.getYAxisTickMarkSpacingHint();
   }
 
+  private void addEndpointTicks(double margin, double tickSpace) {
+    tickLabels.add(getAxisFormat().format(minValue));
+    tickLocations.add(margin);
+    tickLabels.add(getAxisFormat().format(maxValue));
+    tickLocations.add(margin + tickSpace);
+  }
+
   protected void calculate() {
 
     // System.out.println("calculate");
@@ -227,11 +234,7 @@ public abstract class AxisTickCalculator_ implements AxisTickCalculator {
       if ((hasYAxisGroupSpacingHint() || interval != null)
           && tickSpace > 0
           && !isNumberFormatChoppingDecimals(maxValue, minValue)) {
-        double margin = Utils.getTickStartOffset(workingSpace, tickSpace);
-        tickLabels.add(getAxisFormat().format(minValue));
-        tickLocations.add(margin);
-        tickLabels.add(getAxisFormat().format(maxValue));
-        tickLocations.add(margin + tickSpace);
+        addEndpointTicks(Utils.getTickStartOffset(workingSpace, tickSpace), tickSpace);
       }
       return;
     }
@@ -265,6 +268,9 @@ public abstract class AxisTickCalculator_ implements AxisTickCalculator {
         if (tick.doubleValue() <= value) {
           break;
         }
+      }
+      if (tickLabels.isEmpty()) {
+        addEndpointTicks(margin, tickSpace);
       }
       return;
     }

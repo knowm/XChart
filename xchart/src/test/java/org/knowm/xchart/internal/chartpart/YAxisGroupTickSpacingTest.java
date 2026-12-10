@@ -196,6 +196,36 @@ class YAxisGroupTickSpacingTest {
     }
   }
 
+  @Test
+  void coarsenedIntervalBeyondNonZeroRangeFallsBackToEndpoints() {
+    XYStyler styler = new XYStyler();
+    styler.setPlotContentSize(1.0);
+    styler.setYAxisTickMarkSpacingHint(40);
+    styler.setYAxisGroupTickInterval(1, 3.0);
+
+    AxisTickCalculator_Number positive =
+        new AxisTickCalculator_Number(Axis_.Direction.Y, 50, 0.1, 5.1, styler, 1);
+    assertThat(positive.getTickLabels()).containsExactly("0.1", "5.1");
+    assertThat(positive.getTickLocations()).containsExactly(0.0, 50.0);
+
+    AxisTickCalculator_Number negative =
+        new AxisTickCalculator_Number(Axis_.Direction.Y, 50, -5.1, -0.1, styler, 1);
+    assertThat(negative.getTickLabels()).containsExactly("-5.1", "-0.1");
+    assertThat(negative.getTickLocations()).containsExactly(0.0, 50.0);
+
+    styler.setPlotContentSize(0.8);
+    AxisTickCalculator_Number padded =
+        new AxisTickCalculator_Number(Axis_.Direction.Y, 62.5, 0.1, 5.1, styler, 1);
+    assertThat(padded.getTickLabels()).containsExactly("0.1", "5.1");
+    assertThat(padded.getTickLocations()).containsExactly(6.25, 56.25);
+
+    styler.setYAxisDecimalPattern("#0");
+    AxisTickCalculator_Number chopped =
+        new AxisTickCalculator_Number(Axis_.Direction.Y, 62.5, 0.1, 0.2, styler, 1);
+    assertThat(chopped.getTickLabels()).isEmpty();
+    assertThat(chopped.getTickLocations()).isEmpty();
+  }
+
   private XYChart chart() {
     XYChart chart = new XYChartBuilder().width(800).height(600).build();
     double[] x = {0, 1, 2, 3, 4, 5};
