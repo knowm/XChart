@@ -258,14 +258,8 @@ public class Axis_X<ST extends AxesChartStyler, S extends AxesChartSeries> exten
         return new AxisTickCalculator_Category(
             Axis_.Direction.X, workingSpace, List.of(), DataType.String, axesChartStyler);
       }
-      // TODO Cleanup? More elegant way?
-      AxesChartSeriesCategory axesChartSeries =
-          (AxesChartSeriesCategory) chart.getSeriesMap().values().iterator().next();
-      List<?> categories = (List<?>) axesChartSeries.getXData();
-      DataType axisType = chart.getAxisPair().getXAxis().getDataType();
-
       return new AxisTickCalculator_Category(
-          Axis_.Direction.X, workingSpace, categories, axisType, axesChartStyler);
+          Axis_.Direction.X, workingSpace, getCategories(), getDataType(), axesChartStyler);
 
     } else if (getDataType() == DataType.Date && !(axesChartStyler instanceof HeatMapStyler)) {
 
@@ -292,6 +286,22 @@ public class Axis_X<ST extends AxesChartStyler, S extends AxesChartSeries> exten
     }
   }
 
+  /** Categories align by position. Use the longest series, keeping the first on ties. */
+  List<?> getCategories() {
+
+    List<?> categories = List.of();
+    for (S series : chart.getSeriesMap().values()) {
+      List<?> xData = (List<?>) ((AxesChartSeriesCategory) series).getXData();
+      if (axesChartStyler instanceof BoxStyler) {
+        return xData; // All box series share the same list of names.
+      }
+      if (xData.size() > categories.size()) {
+        categories = xData;
+      }
+    }
+    return categories;
+  }
+
   @Override
   public double getScreenValue(double chartPoint) {
 
@@ -301,11 +311,8 @@ public class Axis_X<ST extends AxesChartStyler, S extends AxesChartSeries> exten
     // min & max is not set in category charts with string labels
     if (min > max) {
       if (axesChartStyler instanceof CategoryStyler && !chart.getSeriesMap().isEmpty()) {
-        AxesChartSeriesCategory axesChartSeries =
-            (AxesChartSeriesCategory) chart.getSeriesMap().values().iterator().next();
-        int count = axesChartSeries.getXData().size();
         minVal = 0;
-        maxVal = count;
+        maxVal = getCategories().size();
       }
     }
 
@@ -343,11 +350,8 @@ public class Axis_X<ST extends AxesChartStyler, S extends AxesChartSeries> exten
     // min & max is not set in category charts with string labels
     if (min > max) {
       if (axesChartStyler instanceof CategoryStyler && !chart.getSeriesMap().isEmpty()) {
-        AxesChartSeriesCategory axesChartSeries =
-            (AxesChartSeriesCategory) chart.getSeriesMap().values().iterator().next();
-        int count = axesChartSeries.getXData().size();
         minVal = 0;
-        maxVal = count;
+        maxVal = getCategories().size();
       }
     }
 
