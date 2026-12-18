@@ -43,7 +43,8 @@ public class ChartZoom extends MouseAdapter implements ChartPart, ActionListener
 
     resetButton = new ChartButton(xChartPanel, resetString);
     resetButton.addActionListener(this);
-    resetButton.setVisible(false);
+    filtered = chart.hasXZoom();
+    resetButton.setVisible(filtered && xChartPanel.isZoomResetByButton());
   }
 
   public void resetZoom() {
@@ -134,30 +135,10 @@ public class ChartZoom extends MouseAdapter implements ChartPart, ActionListener
     // convert screen coordinates to axis values
     double minValue = chart.axisPair.getXAxis().getChartValue(screenXmin);
     double maxValue = chart.axisPair.getXAxis().getChartValue(screenXmax);
-    boolean filtered = false;
     if (isOnePointSeleted(minValue, maxValue)) {
-      for (Object s : chart.getSeriesMap().values()) {
-        boolean f = filterSeriesByValue(s, minValue, maxValue);
-        if (f) {
-          filtered = true;
-        }
-      }
-    } else {
-      if (!isAllPointsSelected()) {
-        filtered = true;
-      }
+      return chart.filterXByValue(minValue, maxValue);
     }
-    return filtered;
-  }
-
-  private boolean filterSeriesByValue(Object series, double minValue, double maxValue) {
-
-    if (series instanceof AxesChartSeriesNumerical) {
-      return ((AxesChartSeriesNumerical) series).filterXByValue(minValue, maxValue);
-    } else if (series instanceof OHLCSeries) {
-      return ((OHLCSeries) series).filterXByValue(minValue, maxValue);
-    }
-    return false;
+    return !chart.isAllPointsSelected();
   }
 
   /**
@@ -195,49 +176,12 @@ public class ChartZoom extends MouseAdapter implements ChartPart, ActionListener
 
   public void resetFilter() {
 
-    for (Object s : chart.getSeriesMap().values()) {
-      if (s instanceof AxesChartSeriesNumerical) {
-        ((AxesChartSeriesNumerical) s).resetFilter();
-      } else if (s instanceof OHLCSeries) {
-        ((OHLCSeries) s).resetFilter();
-      }
-    }
+    chart.resetFilter();
   }
 
   public void filterXByIndex(int startIndex, int endIndex) {
 
-    for (Object s : chart.getSeriesMap().values()) {
-      if (s instanceof AxesChartSeriesNumerical) {
-        ((AxesChartSeriesNumerical) s).filterXByIndex(startIndex, endIndex);
-      } else if (s instanceof OHLCSeries) {
-        ((OHLCSeries) s).filterXByIndex(startIndex, endIndex);
-      }
-    }
-  }
-
-  /**
-   * Whether all points are selected in all series.
-   *
-   * @return
-   */
-  private boolean isAllPointsSelected() {
-
-    boolean isAllPointsSelected = true;
-    for (Object s : chart.getSeriesMap().values()) {
-      boolean allSelected;
-      if (s instanceof AxesChartSeriesNumerical) {
-        allSelected = ((AxesChartSeriesNumerical) s).isAllXData();
-      } else if (s instanceof OHLCSeries) {
-        allSelected = ((OHLCSeries) s).isAllXData();
-      } else {
-        continue;
-      }
-      if (!allSelected) {
-        isAllPointsSelected = false;
-        break;
-      }
-    }
-    return isAllPointsSelected;
+    chart.filterXByIndex(startIndex, endIndex);
   }
 
   @Override
