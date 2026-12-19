@@ -11,6 +11,7 @@ import java.math.MathContext;
 import java.math.RoundingMode;
 import java.text.Format;
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.LinkedList;
 import java.util.List;
@@ -20,6 +21,7 @@ import java.util.stream.IntStream;
 import org.knowm.xchart.internal.Utils;
 import org.knowm.xchart.internal.chartpart.Axis_.Direction;
 import org.knowm.xchart.style.AxesChartStyler;
+import org.knowm.xchart.style.XYStyler;
 
 public abstract class AxisTickCalculator_ implements AxisTickCalculator {
 
@@ -477,6 +479,28 @@ public abstract class AxisTickCalculator_ implements AxisTickCalculator {
         tickLabelValues.stream()
             .map(value -> margin + ((value - minValue) / (maxValue - minValue) * tickSpace))
             .collect(Collectors.toList()));
+
+    // Keep the data-aligned ticks chosen for the theme. A larger XY spacing hint can
+    // thin them further without introducing off-sample ticks or reformatting labels.
+    if (axisDirection == Direction.X
+        && styler instanceof XYStyler
+        && styler.getXAxisTickMarkSpacingHint() > styler.getTheme().getXAxisTickMarkSpacingHint()) {
+      int spacing = styler.getXAxisTickMarkSpacingHint();
+      Iterator<String> labels = tickLabels.iterator();
+      Iterator<Double> positions = tickLocations.iterator();
+      double last = Double.NEGATIVE_INFINITY;
+      // If the last sampled tick falls short of the axis end, keep at least two ticks.
+      while (positions.hasNext() && tickLocations.size() > 2) {
+        double position = positions.next();
+        labels.next();
+        if (position - last < spacing - 1e-6) {
+          positions.remove();
+          labels.remove();
+        } else {
+          last = position;
+        }
+      }
+    }
   }
 
   boolean areAllTickLabelsUnique(List<?> tickLabels) {
