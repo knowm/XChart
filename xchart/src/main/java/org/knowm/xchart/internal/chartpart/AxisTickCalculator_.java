@@ -191,13 +191,6 @@ public abstract class AxisTickCalculator_ implements AxisTickCalculator {
     return groupHint != null ? groupHint : styler.getYAxisTickMarkSpacingHint();
   }
 
-  private void addEndpointTicks(double margin, double tickSpace) {
-    tickLabels.add(getAxisFormat().format(minValue));
-    tickLocations.add(margin);
-    tickLabels.add(getAxisFormat().format(maxValue));
-    tickLocations.add(margin + tickSpace);
-  }
-
   protected void calculate() {
 
     // System.out.println("calculate");
@@ -223,18 +216,16 @@ public abstract class AxisTickCalculator_ implements AxisTickCalculator {
     if (axisDirection == Direction.X && tickSpace < styler.getXAxisTickMarkSpacingHint()) {
       return;
     }
-    Double interval = axisDirection == Direction.Y ? styler.getYAxisGroupTickInterval(yIndex) : null;
-    if (interval != null
-        && (!(maxValue > minValue) || !Double.isFinite(maxValue - minValue)
-            || !(tickSpace > 0) || !Double.isFinite(tickSpace))) {
-      return;
-    }
     if (axisDirection == Direction.Y && tickSpace < getTickMarkSpacingHint()) {
       // An explicit group hint requests sparse ticks, not an empty axis after resizing.
-      if ((hasYAxisGroupSpacingHint() || interval != null)
+      if (hasYAxisGroupSpacingHint()
           && tickSpace > 0
           && !isNumberFormatChoppingDecimals(maxValue, minValue)) {
-        addEndpointTicks(Utils.getTickStartOffset(workingSpace, tickSpace), tickSpace);
+        double margin = Utils.getTickStartOffset(workingSpace, tickSpace);
+        tickLabels.add(getAxisFormat().format(minValue));
+        tickLocations.add(margin);
+        tickLabels.add(getAxisFormat().format(maxValue));
+        tickLocations.add(margin + tickSpace);
       }
       return;
     }
@@ -251,29 +242,6 @@ public abstract class AxisTickCalculator_ implements AxisTickCalculator {
     double margin = Utils.getTickStartOffset(workingSpace, tickSpace); // in plot space
     // the span of the data
     double span = Math.abs(Math.min((maxValue - minValue), Double.MAX_VALUE - 1)); // in data space
-
-    if (interval != null) {
-      BigDecimal unit = BigDecimal.valueOf(interval);
-      BigDecimal minimum = BigDecimal.valueOf(minValue);
-      BigDecimal maximum = BigDecimal.valueOf(maxValue);
-      BigDecimal multiple = maximum.subtract(minimum).multiply(BigDecimal.valueOf(getTickMarkSpacingHint()))
-          .divide(BigDecimal.valueOf(tickSpace).multiply(unit), 0, RoundingMode.CEILING);
-      BigDecimal step = unit.multiply(multiple.max(BigDecimal.ONE));
-      BigDecimal tick = minimum.divide(step, 0, RoundingMode.CEILING).multiply(step);
-      while (tick.compareTo(maximum) <= 0) {
-        double value = tick.doubleValue();
-        tickLabels.add(getAxisFormat().format(value));
-        tickLocations.add(margin + (value - minValue) / span * tickSpace);
-        tick = tick.add(step);
-        if (tick.doubleValue() <= value) {
-          break;
-        }
-      }
-      if (tickLabels.isEmpty()) {
-        addEndpointTicks(margin, tickSpace);
-      }
-      return;
-    }
 
     // Explicit group spacing takes precedence over data-driven, equally spaced ticks.
     if (axisValues != null && areValuesEquallySpaced(axisValues) && !hasYAxisGroupSpacingHint()) {
