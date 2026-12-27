@@ -1,6 +1,7 @@
 package org.knowm.xchart;
 
 import java.awt.Graphics2D;
+import java.awt.geom.Rectangle2D;
 import java.time.temporal.Temporal;
 import java.util.Date;
 import java.util.Iterator;
@@ -400,6 +401,17 @@ public class XYChart extends AxesChart<XYStyler, XYSeries> {
       throw new IllegalArgumentException(
           "Error bars and Y-Axis sizes are not the same!!! >" + seriesName);
     }
+  }
+
+  /**
+   * Returns the plot bounds in chart pixels from the most recent paint. If the chart was too small
+   * to draw the plot, the rectangle has zero width and height.
+   *
+   * @return a copy of the plot bounds, or {@code null} before the first paint
+   */
+  public Rectangle2D getPlotBounds() {
+    Rectangle2D bounds = plot.getBounds();
+    return bounds == null ? null : (Rectangle2D) bounds.clone();
   }
 
   @Override
