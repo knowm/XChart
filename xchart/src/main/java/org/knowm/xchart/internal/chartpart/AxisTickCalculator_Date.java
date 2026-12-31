@@ -2,7 +2,10 @@ package org.knowm.xchart.internal.chartpart;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.GregorianCalendar;
 import java.util.List;
+import java.util.TimeZone;
 import java.util.concurrent.TimeUnit;
 import org.knowm.xchart.internal.Utils;
 import org.knowm.xchart.internal.chartpart.Axis_.Direction;
@@ -155,7 +158,7 @@ class AxisTickCalculator_Date extends AxisTickCalculator_ {
     //////////////////////////////////////////////
 
     // iterate forward until the matching timespan is found
-    int index = 0;
+    int index = timeSpans.size() - 1; // Spans above the last midpoint still use years.
     for (int i = 0; i < timeSpans.size() - 1; i++) {
 
       if (span
@@ -196,23 +199,14 @@ class AxisTickCalculator_Date extends AxisTickCalculator_ {
       tickLabels.clear();
       tickLocations.clear();
 
-      double gridStep =
-          timeSpans.get(++index).getUnitAmount()
-              * timeSpans.get(index).getMagnitude(); // in time units (ms)
+      TimeSpan timeSpan = timeSpans.get(++index);
+      double gridStep = timeSpan.getUnitAmount() * timeSpan.getMagnitude();
 
       gridStepInChartSpace = (int) (gridStep / span * tickSpace);
       if (gridStepInChartSpace < 10 && index < timeSpans.size() - 1) {
         skip = true;
         continue;
       }
-      //      TimeSpan timeSpan2 = timeSpans.get(index);
-      //      System.out.println("timeSpan2 = " + timeSpan2);
-
-      // System.out.println("gridStepInChartSpace: " + gridStepInChartSpace);
-
-      double firstPosition = getFirstPosition(gridStep);
-      //      System.out.println("firstPosition = " + firstPosition);
-      //      System.out.println("   " + new Date((long) firstPosition).toGMTString());
 
       // Define Date Pattern
       // override pattern if one was explicitly given
@@ -226,32 +220,76 @@ class AxisTickCalculator_Date extends AxisTickCalculator_ {
       //      simpleDateformat.setTimeZone(TimeZone.getTimeZone("UTC"));
       axisFormat = simpleDateformat;
 
-      // generate all tickLabels and tickLocations from the first to last position
-      for (double value = firstPosition;
-          value <= maxValue + 2 * gridStep;
-          value = value + gridStep) {
-
-        tickLabels.add(axisFormat.format(value));
-        //        System.out.println("ticklabel date = " + new Date((long) value).toGMTString());
-        // here we convert tickPosition finally to plot space, i.e. pixels
-        double tickLabelPosition =
-            margin + ((value - minValue) / (maxValue - minValue) * tickSpace);
-        // System.out.println("tickLabelPosition: " + tickLabelPosition);
-        tickLocations.add(tickLabelPosition);
-        // }
+      if (timeSpan.getUnitAmount() == YEAR_SCALE) {
+        // The 365-day estimate is only for choosing the spacing.
+        addYearTicks(timeSpan.getMagnitude(), margin, tickSpace);
+      } else {
+        for (double value = getFirstPosition(gridStep);
+            value <= maxValue + 2 * gridStep;
+            value += gridStep) {
+          addTick(value, margin, tickSpace);
+        }
       }
-      //      System.out.println("************");
+
+      // The largest step may also be the only one wide enough on the forced pass.
+      if (force) break;
       if (index >= timeSpans.size() - 1) {
         // Nothing matches, as mentioned above, first one is usually the best fit, force it!
         force = true;
         index = fallbackindex;
         continue; // We can't exit just yet, we need to do the calculations above again
       }
-      if (force) break; // We don't care anymore if it's a match or not, just use it
     } while (skip
         || !areAllTickLabelsUnique(tickLabels)
         || !willLabelsFitInTickSpaceHint(tickLabels, gridStepInChartSpace));
     //    System.out.println("are ticklabels unique? " + areAllTickLabelsUnique(tickLabels));
+  }
+
+  private void addYearTicks(int step, double margin, double tickSpace) {
+    TimeZone zone = styler.getTimezone();
+    GregorianCalendar calendar = new GregorianCalendar(zone);
+    calendar.setTimeInMillis((long) minValue);
+    int firstYear = Math.floorDiv(getYear(calendar), step) * step - step;
+    calendar.setTimeInMillis((long) maxValue);
+    int lastYear = getYear(calendar) + 2 * step;
+
+    // Build January 1 as a wall time without letting Calendar normalize a missing midnight.
+    calendar.setTimeZone(TimeZone.getTimeZone("UTC"));
+    for (int year = firstYear; year <= lastYear; year += step) {
+      calendar.clear();
+      calendar.set(year, Calendar.JANUARY, 1);
+      // Extra ticks outside the range of Date can wrap around to the other era.
+      if (getYear(calendar) == year) {
+        addTick(startOfYear(calendar.getTimeInMillis(), zone), margin, tickSpace);
+      }
+    }
+  }
+
+  private static long startOfYear(long midnight, TimeZone zone) {
+    // The preceding offset selects the first midnight in an overlap.
+    long end = midnight - zone.getOffset(midnight - DAY_SCALE);
+    long start = midnight - zone.getOffset(end);
+    // A forward jump can straddle midnight. Search between the two possible offsets
+    // for the first millisecond in the new year. Ordinary midnights skip this loop.
+    while (start < end) {
+      long mid = start + (end - start) / 2;
+      if (mid < midnight - zone.getOffset(mid)) {
+        start = mid + 1;
+      } else {
+        end = mid;
+      }
+    }
+    return start;
+  }
+
+  private static int getYear(Calendar calendar) {
+    int year = calendar.get(Calendar.YEAR);
+    return calendar.get(Calendar.ERA) == GregorianCalendar.BC ? 1 - year : year;
+  }
+
+  private void addTick(double value, double margin, double tickSpace) {
+    tickLabels.add(axisFormat.format(value));
+    tickLocations.add(margin + ((value - minValue) / (maxValue - minValue) * tickSpace));
   }
 
   static class TimeSpan {
