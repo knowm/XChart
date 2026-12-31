@@ -92,7 +92,8 @@ public class PlotContent_XY<ST extends XYStyler, S extends XYSeries> extends Plo
 
       for (int i = 0; i < xData.length; i++) {
 
-        double x = xData[i];
+        double xOrig = xData[i];
+        double x = xOrig;
         // System.out.println(x);
         if (xyStyler.isXAxisLogarithmic()) {
           x = Math.log10(x);
@@ -275,7 +276,7 @@ public class PlotContent_XY<ST extends XYStyler, S extends XYSeries> extends Plo
               .addToolTip(
                   xOffset,
                   yOffset,
-                  axesChart.getXAxisFormat().format(x),
+                  axesChart.getXAxisFormat().format(xOrig),
                   axesChart.getYAxisFormat(series.getYAxisDecimalPattern()).format(yOrig))
               .withSeries(series, i);
         }
@@ -294,7 +295,7 @@ public class PlotContent_XY<ST extends XYStyler, S extends XYSeries> extends Plo
             yFormat = new Formatter_Custom(xyStyler.getCustomCursorYDataFormattingFunction());
           }
           interactionData.addCursorPoint(
-              xOffset, yOffset, xFormat.format(x), yFormat.format(yOrig), series.getName());
+              xOffset, yOffset, xFormat.format(xOrig), yFormat.format(yOrig), series.getName());
         }
       }
 

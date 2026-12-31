@@ -63,7 +63,8 @@ public class PlotContent_Bubble<ST extends BubbleStyler, S extends BubbleSeries>
 
       for (int i = 0; i < series.getXData().length; i++) {
 
-        double x = series.getXData()[i];
+        double xOrig = series.getXData()[i];
+        double x = xOrig;
         // System.out.println(x);
         if (stylerBubble.isXAxisLogarithmic()) {
           x = Math.log10(x);
@@ -150,7 +151,7 @@ public class PlotContent_Bubble<ST extends BubbleStyler, S extends BubbleSeries>
                       xOffset,
                       yOffset,
                       0,
-                      axesChart.getXAxisFormat().format(x),
+                      axesChart.getXAxisFormat().format(xOrig),
                       axesChart.getYAxisFormat().format(yOrig))
                   .withSeries(series, i);
             }
