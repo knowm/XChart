@@ -210,6 +210,53 @@ class LogarithmicXAxisLabelTest {
             tuple("t", "500"));
   }
 
+  @Test
+  void singleValueAndEqualValues() {
+
+    XYChart single = new XYChartBuilder().width(800).height(600).build();
+    single.addSeries("s", new double[] {20}, new double[] {5});
+    single.getStyler().setXAxisLogarithmic(true);
+    XYChart equal = xyChart(new double[] {20, 20, 20});
+
+    assertThat(toolTipXValues(single)).containsExactly("20");
+    assertThat(cursorXValues(single)).containsExactly("20");
+    assertThat(toolTipXValues(equal)).containsOnly("20");
+    assertThat(cursorXValues(equal)).containsOnly("20");
+  }
+
+  @Test
+  void veryNarrowAndVeryWideRange() {
+
+    XYChart narrow = xyChart(new double[] {100, 100.001, 100.002});
+    XYChart wide = xyChart(new double[] {1e-9, 1, 1e9});
+    narrow.getStyler().setXAxisTickLabelsFormattingFunction(String::valueOf);
+    wide.getStyler().setXAxisTickLabelsFormattingFunction(String::valueOf);
+
+    assertThat(toolTipXValues(narrow)).containsExactly("100.0", "100.001", "100.002");
+    assertThat(toolTipXValues(wide)).containsExactly("1.0E-9", "1.0", "1.0E9");
+  }
+
+  @Test
+  void pointWithNaNYValueHasNoLabel() {
+
+    XYChart chart = new XYChartBuilder().width(800).height(600).build();
+    chart.addSeries("s", X, new double[] {4, Double.NaN, 6});
+    chart.getStyler().setXAxisLogarithmic(true);
+
+    assertThat(toolTipXValues(chart)).containsExactly("1", "300");
+    assertThat(cursorXValues(chart)).containsExactly("1", "300");
+  }
+
+  @Test
+  void labelsDoNotDependOnTheChartSize() {
+
+    for (int[] size : new int[][] {{200, 150}, {2000, 1500}}) {
+      assertThat(toolTipXValues(xyChart(X), size[0], size[1])).containsExactly(LABELS);
+      assertThat(toolTipXValues(bubbleChart(), size[0], size[1])).containsExactly(LABELS);
+      assertThat(toolTipXValues(ohlcLineChart(), size[0], size[1])).containsExactly(LABELS);
+    }
+  }
+
   private static XYChart xyChart(double[] xData) {
 
     XYChart chart = new XYChartBuilder().width(800).height(600).build();
@@ -267,7 +314,12 @@ class LogarithmicXAxisLabelTest {
 
   private static List<String> toolTipXValues(Chart<?, ?> chart) {
 
-    return render(chart).getToolTipDataList().stream()
+    return toolTipXValues(chart, chart.getWidth(), chart.getHeight());
+  }
+
+  private static List<String> toolTipXValues(Chart<?, ?> chart, int width, int height) {
+
+    return render(chart, width, height).getToolTipDataList().stream()
         .map(toolTip -> toolTip.xValue)
         .collect(Collectors.toList());
   }
@@ -289,11 +341,15 @@ class LogarithmicXAxisLabelTest {
   /** Paints the chart into an off-screen image so the interaction data gets collected. */
   private static PlotInteractionData render(Chart<?, ?> chart) {
 
+    return render(chart, chart.getWidth(), chart.getHeight());
+  }
+
+  private static PlotInteractionData render(Chart<?, ?> chart, int width, int height) {
+
     chart.enableInteractionData();
-    BufferedImage image =
-        new BufferedImage(chart.getWidth(), chart.getHeight(), BufferedImage.TYPE_INT_ARGB);
+    BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
     Graphics2D g = image.createGraphics();
-    chart.paint(g, chart.getWidth(), chart.getHeight());
+    chart.paint(g, width, height);
     g.dispose();
     return chart.getInteractionData();
   }
