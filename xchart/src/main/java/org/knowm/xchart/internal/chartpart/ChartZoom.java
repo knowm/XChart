@@ -46,6 +46,28 @@ public class ChartZoom extends MouseAdapter implements ChartPart, ActionListener
     resetButton.setVisible(false);
   }
 
+  /**
+   * Returns the reset button shown after a zoom. Callers can adjust its visibility; position, font
+   * and colors are configured through {@link org.knowm.xchart.ChartButtonConfig}.
+   *
+   * @return the reset button
+   */
+  public ChartButton getResetButton() {
+
+    return resetButton;
+  }
+
+  /**
+   * Override along with {@code mouseWheelMoved} to receive wheel events. By default, wheel events
+   * can scroll an enclosing scroll pane.
+   *
+   * @return whether the panel should register this handler as a wheel listener
+   */
+  public boolean isWheelZoomEnabled() {
+
+    return false;
+  }
+
   public void resetZoom() {
 
     resetFilter();
@@ -76,7 +98,7 @@ public class ChartZoom extends MouseAdapter implements ChartPart, ActionListener
     // or 2. nothing should be drawn or 3. the zoom area
     //    should be drawn
 
-    if (resetButton.visible && (x1 == -1 || x2 == -1)) { //
+    if (resetButton.isVisible() && (x1 == -1 || x2 == -1)) { //
       resetButton.paint(g);
     } else if (x1 == -1 || x2 == -1) {
       return;

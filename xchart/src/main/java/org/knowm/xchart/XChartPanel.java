@@ -4,10 +4,12 @@ import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.GraphicsEnvironment;
 import java.awt.Toolkit;
 import java.awt.event.ActionEvent;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
+import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -92,21 +94,23 @@ public class XChartPanel<T extends Chart<?, ?>> extends JPanel {
     // Right-click listener for saving chart
     this.addMouseListener(new PopUpMenuClickListener());
 
+    int shortcutMask =
+        GraphicsEnvironment.isHeadless()
+            ? InputEvent.CTRL_DOWN_MASK
+            : Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx();
+
     // Control+S key listener for saving chart
-    KeyStroke ctrlS =
-        KeyStroke.getKeyStroke(KeyEvent.VK_S, Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx());
+    KeyStroke ctrlS = KeyStroke.getKeyStroke(KeyEvent.VK_S, shortcutMask);
     this.getInputMap(WHEN_IN_FOCUSED_WINDOW).put(ctrlS, "save");
     this.getActionMap().put("save", new SaveAction());
 
     // Control+E key listener for saving chart
-    KeyStroke ctrlE =
-        KeyStroke.getKeyStroke(KeyEvent.VK_E, Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx());
+    KeyStroke ctrlE = KeyStroke.getKeyStroke(KeyEvent.VK_E, shortcutMask);
     this.getInputMap(WHEN_IN_FOCUSED_WINDOW).put(ctrlE, "export");
     this.getActionMap().put("export", new ExportAction());
 
     // Control+P key listener for printing chart
-    KeyStroke ctrlP =
-        KeyStroke.getKeyStroke(KeyEvent.VK_P, Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx());
+    KeyStroke ctrlP = KeyStroke.getKeyStroke(KeyEvent.VK_P, shortcutMask);
     this.getInputMap(WHEN_IN_FOCUSED_WINDOW).put(ctrlP, "print");
     this.getActionMap().put("print", new PrintAction());
 
@@ -247,6 +251,19 @@ public class XChartPanel<T extends Chart<?, ?>> extends JPanel {
     return zoomResetByDoubleClick;
   }
 
+  /**
+   * Returns the zoom handler currently installed on this panel, or {@code null} while zoom is
+   * disabled.
+   *
+   * <p>Override {@link #createChartZoom} to install a custom {@link ChartZoom} subclass.
+   *
+   * @return the installed zoom handler, or {@code null}
+   */
+  public ChartZoom getChartZoom() {
+
+    return chartZoom;
+  }
+
   public ChartButtonConfig getChartButtonConfig() {
 
     return chartButtonConfig;
@@ -264,6 +281,23 @@ public class XChartPanel<T extends Chart<?, ?>> extends JPanel {
     this.chartButtonConfig = chartButtonConfig;
     rewireInteractions();
     return this;
+  }
+
+  /**
+   * Creates the zoom handler installed when zoom is enabled. Override this to supply a custom
+   * {@link ChartZoom}, for example one that loads more data in {@code filterXByScreen} or that
+   * implements wheel zoom by overriding {@code mouseWheelMoved} and returning true from
+   * {@link ChartZoom#isWheelZoomEnabled()}.
+   *
+   * @param chart the axes chart being zoomed
+   * @param panel the panel the handler is installed on
+   * @param resetString label of the reset button
+   * @return the zoom handler to install
+   */
+  protected ChartZoom createChartZoom(
+      AxesChart<?, ?> chart, XChartPanel<?> panel, String resetString) {
+
+    return new ChartZoom(chart, panel, resetString);
   }
 
   private void rewireInteractions() {
@@ -284,6 +318,9 @@ public class XChartPanel<T extends Chart<?, ?>> extends JPanel {
     if (chartZoom != null) {
       this.removeMouseListener(chartZoom);
       this.removeMouseMotionListener(chartZoom);
+      this.removeMouseWheelListener(chartZoom);
+      this.removeMouseListener(chartZoom.getResetButton());
+      this.removeMouseMotionListener(chartZoom.getResetButton());
       chartZoom = null;
       this.getInputMap(WHEN_IN_FOCUSED_WINDOW).remove(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0));
       this.getActionMap().remove("resetZoom");
@@ -294,11 +331,13 @@ public class XChartPanel<T extends Chart<?, ?>> extends JPanel {
     if (zoomEnabled && (chart instanceof XYChart || chart instanceof OHLCChart)) {
       anyEnabled = true;
       @SuppressWarnings("unchecked")
-      ChartZoom zoom =
-          new ChartZoom((AxesChart<?, ?>) chart, this, resetString);
+      ChartZoom zoom = createChartZoom((AxesChart<?, ?>) chart, this, resetString);
       this.chartZoom = zoom;
       this.addMouseListener(zoom);
       this.addMouseMotionListener(zoom);
+      if (zoom.isWheelZoomEnabled()) {
+        this.addMouseWheelListener(zoom);
+      }
       KeyStroke escape = KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0);
       this.getInputMap(WHEN_IN_FOCUSED_WINDOW).put(escape, "resetZoom");
       this.getActionMap()

@@ -201,8 +201,23 @@ public class ChartButton extends MouseAdapter implements ChartPart {
     this.text = text;
   }
 
-  void setVisible(boolean visible) {
+  /**
+   * Shows or hides this button. Hidden buttons are not painted and ignore clicks.
+   *
+   * @param visible {@code true} to show the button
+   */
+  public void setVisible(boolean visible) {
 
     this.visible = visible;
+  }
+
+  /**
+   * Whether this button is painted and responds to clicks.
+   *
+   * @return {@code true} when the button is visible
+   */
+  public boolean isVisible() {
+
+    return visible;
   }
 }
