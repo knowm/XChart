@@ -7,7 +7,9 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Function;
+import org.knowm.xchart.OHLCSeries;
 import org.knowm.xchart.internal.series.AxesChartSeries;
+import org.knowm.xchart.internal.series.AxesChartSeriesNumerical;
 import org.knowm.xchart.style.AxesChartStyler;
 
 /**
@@ -27,6 +29,9 @@ public abstract class AxesChart<ST extends AxesChartStyler, S extends AxesChartS
   private String yAxisTitle = "";
   private final Map<Integer, String> yAxisGroupTitleMap = new HashMap<>();
 
+  // The selected bounds can extend beyond the first and last visible samples of a sparse series.
+  private double[] xZoomRange;
+
   /**
    * Constructor
    *
@@ -37,6 +42,79 @@ public abstract class AxesChart<ST extends AxesChartStyler, S extends AxesChartS
   protected AxesChart(int width, int height, ST styler) {
 
     super(width, height, styler);
+  }
+
+  /** Apply the current X selection before making a new XY series visible. */
+  protected void applyXZoom(AxesChartSeriesNumerical series) {
+
+    if (hasXZoom()) {
+      series.filterXByValue(xZoomRange[0], xZoomRange[1]);
+    } else {
+      xZoomRange = null;
+    }
+  }
+
+  boolean hasXZoom() {
+
+    return xZoomRange != null && !isAllPointsSelected();
+  }
+
+  boolean isAllPointsSelected() {
+
+    for (S series : seriesMap.values()) {
+      if (series instanceof AxesChartSeriesNumerical) {
+        if (!((AxesChartSeriesNumerical) series).isAllXData()) return false;
+      } else if (series instanceof OHLCSeries) {
+        if (!((OHLCSeries) series).isAllXData()) return false;
+      }
+    }
+    return true;
+  }
+
+  /** Called after the selection has hit at least one visible point. */
+  boolean filterXByValue(double minValue, double maxValue) {
+
+    boolean xyFiltered = false;
+    boolean ohlcFiltered = false;
+    for (S series : seriesMap.values()) {
+      if (series instanceof AxesChartSeriesNumerical) {
+        AxesChartSeriesNumerical xy = (AxesChartSeriesNumerical) series;
+        if (xy.filterXByValue(minValue, maxValue)) {
+          xyFiltered = true;
+        } else if (!xy.isAllXData()) {
+          // A wider selection can include every original point, leaving the old subset in place.
+          xy.resetFilter();
+        }
+      } else if (series instanceof OHLCSeries) {
+        ohlcFiltered |= ((OHLCSeries) series).filterXByValue(minValue, maxValue);
+      }
+    }
+    xZoomRange = xyFiltered ? new double[] {minValue, maxValue} : null;
+    return xyFiltered || ohlcFiltered;
+  }
+
+  void resetFilter() {
+
+    xZoomRange = null;
+    for (S series : seriesMap.values()) {
+      if (series instanceof AxesChartSeriesNumerical) {
+        ((AxesChartSeriesNumerical) series).resetFilter();
+      } else if (series instanceof OHLCSeries) {
+        ((OHLCSeries) series).resetFilter();
+      }
+    }
+  }
+
+  void filterXByIndex(int startIndex, int endIndex) {
+
+    xZoomRange = null;
+    for (S series : seriesMap.values()) {
+      if (series instanceof AxesChartSeriesNumerical) {
+        ((AxesChartSeriesNumerical) series).filterXByIndex(startIndex, endIndex);
+      } else if (series instanceof OHLCSeries) {
+        ((OHLCSeries) series).filterXByIndex(startIndex, endIndex);
+      }
+    }
   }
 
   public String getXAxisTitle() {

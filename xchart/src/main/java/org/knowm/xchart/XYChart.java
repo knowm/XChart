@@ -308,6 +308,7 @@ public class XYChart extends AxesChart<XYStyler, XYSeries> {
     }
 
     series.setDefaultRenderStyleSupplier(() -> styler.getDefaultSeriesRenderStyle());
+    applyXZoom(series);
     seriesMap.put(seriesName, series);
 
     return series;
