@@ -710,7 +710,7 @@ Add the XChart library as a dependency to your pom.xml file:
 <dependency>
     <groupId>org.knowm.xchart</groupId>
     <artifactId>xchart</artifactId>
-    <version>4.0.4</version>
+    <version>4.0.5</version>
 </dependency>
 ```
 
@@ -733,7 +733,7 @@ For snapshots, add the following to your pom.xml file:
 <dependency>
 <groupId>org.knowm.xchart</groupId>
 <artifactId>xchart</artifactId>
-<version>4.0.5-SNAPSHOT</version>
+<version>4.0.6-SNAPSHOT</version>
 </dependency>
 ```
 
@@ -742,7 +742,7 @@ For snapshots, add the following to your pom.xml file:
 To use XChart with the Scala Build Tool (SBT) add the following to your build.sbt
 
 ```scala
-libraryDependencies += "org.knowm.xchart" % "xchart" % "3.9.0" exclude("de.erichseifert.vectorgraphics2d", "VectorGraphics2D") withSources()
+libraryDependencies += "org.knowm.xchart" % "xchart" % "4.0.5" exclude("de.erichseifert.vectorgraphics2d", "VectorGraphics2D") withSources()
 ```
 
 ## Building with Maven
@@ -780,16 +780,16 @@ Browse all charts online at **[knowm.github.io/XChart](https://knowm.github.io/X
 
 ![](https://raw.githubusercontent.com/knowm/XChart/develop/etc/XChart_Demo.png)
 
-- Linux: execute command `java -cp xchart-demo-3.9.0.jar:xchart-3.9.0.jar org.knowm.xchart.demo.XChartDemo`.
+- Linux: execute command `java -cp xchart-demo-4.0.5.jar:xchart-4.0.5.jar org.knowm.xchart.demo.XChartDemo`.
 
-- Windows: In the cmd command window, execute the command `java -cp xchart-demo-3.9.0.jar;xchart-3.9.0.jar org.knowm.xchart.demo.XChartDemo`; In
-  the PowerShell command window, execute the command `java -cp "xchart-demo-3.9.0.jar;xchart-3.9.0.jar" org.knowm.xchart.demo.XChartDemo`.
+- Windows: In the cmd command window, execute the command `java -cp xchart-demo-4.0.5.jar;xchart-4.0.5.jar org.knowm.xchart.demo.XChartDemo`; In
+  the PowerShell command window, execute the command `java -cp "xchart-demo-4.0.5.jar;xchart-4.0.5.jar" org.knowm.xchart.demo.XChartDemo`.
 
 E.g:
 
 ```sh
 cd /path/to/xchart-demo/jar/
-java -cp xchart-demo-3.9.0.jar:xchart-3.9.0.jar org.knowm.xchart.demo.XChartDemo
+java -cp xchart-demo-4.0.5.jar:xchart-4.0.5.jar org.knowm.xchart.demo.XChartDemo
 ```
 
 ## Running Demo - option 2 - building yourself
