@@ -83,4 +83,9 @@ class AxisTickCalculator_Number extends AxisTickCalculator_ {
     axisFormat = formatterNumber;
     calculate();
   }
+
+  @Override
+  boolean includeNeighbourLabelsInLayout() {
+    return true;
+  }
 }
