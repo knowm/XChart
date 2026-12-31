@@ -1,6 +1,8 @@
 package org.knowm.xchart;
 
 import java.awt.Graphics2D;
+import java.util.HashSet;
+import java.util.Set;
 import org.knowm.xchart.internal.chartpart.Chart;
 import org.knowm.xchart.internal.chartpart.Legend_Marker;
 import org.knowm.xchart.internal.chartpart.Plot_Radar;
@@ -169,10 +171,28 @@ public class RadarChart extends Chart<RadarStyler, RadarSeries> {
             getStyler().getSeriesColors(),
             getStyler().getSeriesMarkers(),
             getStyler().getSeriesLines());
+    // a series without a style skips the styles that other series already have, so that a series
+    // added after another one was removed does not get the style of an existing series
+    Set<SeriesColorMarkerLineStyle> stylesInUse = new HashSet<>();
+    for (RadarSeries series : seriesMap.values()) {
+      stylesInUse.add(
+          new SeriesColorMarkerLineStyle(
+              series.getLineColor(), series.getMarker(), series.getLineStyle()));
+    }
     for (RadarSeries series : seriesMap.values()) {
 
-      SeriesColorMarkerLineStyle seriesColorMarkerLineStyle =
-          seriesColorMarkerLineStyleCycler.getNextSeriesColorMarkerLineStyle();
+      SeriesColorMarkerLineStyle seriesColorMarkerLineStyle;
+      if (series.getLineColor() == null
+          || series.getMarker() == null
+          || series.getLineStyle() == null) { // has no style yet
+        seriesColorMarkerLineStyle =
+            seriesColorMarkerLineStyleCycler.getNextSeriesColorMarkerLineStyle(
+                stylesInUse::contains);
+        stylesInUse.add(seriesColorMarkerLineStyle);
+      } else {
+        seriesColorMarkerLineStyle =
+            seriesColorMarkerLineStyleCycler.getNextSeriesColorMarkerLineStyle();
+      }
 
       if (series.getLineStyle() == null) { // wasn't set manually
         series.setLineStyle(seriesColorMarkerLineStyle.getStroke());

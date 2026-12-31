@@ -1,7 +1,10 @@
 package org.knowm.xchart;
 
+import java.awt.Color;
 import java.awt.Graphics2D;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import org.knowm.xchart.internal.chartpart.Chart;
 import org.knowm.xchart.internal.chartpart.Legend_Pie;
 import org.knowm.xchart.internal.chartpart.Plot_Pie;
@@ -165,10 +168,24 @@ public class PieChart extends Chart<PieStyler, PieSeries> {
             getStyler().getSeriesColors(),
             getStyler().getSeriesMarkers(),
             getStyler().getSeriesLines());
+    // a series without a color skips the colors that other series already have, so that a series
+    // added after another one was removed does not get the color of an existing series
+    Set<Color> colorsInUse = new HashSet<>();
+    for (Series series : seriesMap.values()) {
+      colorsInUse.add(series.getFillColor());
+    }
     for (Series series : seriesMap.values()) {
 
-      SeriesColorMarkerLineStyle seriesColorMarkerLineStyle =
-          seriesColorMarkerLineStyleCycler.getNextSeriesColorMarkerLineStyle();
+      SeriesColorMarkerLineStyle seriesColorMarkerLineStyle;
+      if (series.getFillColor() == null) { // has no style yet
+        seriesColorMarkerLineStyle =
+            seriesColorMarkerLineStyleCycler.getNextSeriesColorMarkerLineStyle(
+                style -> colorsInUse.contains(style.getColor()));
+        colorsInUse.add(seriesColorMarkerLineStyle.getColor());
+      } else {
+        seriesColorMarkerLineStyle =
+            seriesColorMarkerLineStyleCycler.getNextSeriesColorMarkerLineStyle();
+      }
 
       if (series.getFillColor() == null) { // wasn't set manually
         series.setFillColor(seriesColorMarkerLineStyle.getColor());

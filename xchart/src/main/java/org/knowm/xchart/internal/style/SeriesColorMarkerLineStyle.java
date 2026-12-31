@@ -1,6 +1,7 @@
 package org.knowm.xchart.internal.style;
 
 import java.awt.*;
+import java.util.Objects;
 import org.knowm.xchart.style.markers.Marker;
 
 /** A DTO to hold the Series' Color, Marker, and LineStyle */
@@ -37,5 +38,26 @@ public final class SeriesColorMarkerLineStyle {
   public BasicStroke getStroke() {
 
     return stroke;
+  }
+
+  @Override
+  public boolean equals(Object o) {
+
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
+    }
+    SeriesColorMarkerLineStyle that = (SeriesColorMarkerLineStyle) o;
+    return Objects.equals(color, that.color)
+        && Objects.equals(marker, that.marker)
+        && Objects.equals(stroke, that.stroke);
+  }
+
+  @Override
+  public int hashCode() {
+
+    return Objects.hash(color, marker, stroke);
   }
 }
