@@ -19,7 +19,7 @@ Include two images rendered from the same code and data:
 
 For a new feature, show a chart with the feature off and with it on. If your change doesn't alter any rendered output (build changes, documentation, a fix for an exception), say so in one line instead.
 
-You can render a chart to a PNG without opening a window:
+Both images should come from the demo class described in [section 4](#4-a-runnable-demo), so a reviewer can reproduce them. You can render a chart to a PNG without opening a window:
 
 ```java
 BitmapEncoder.saveBitmap(chart, "./after", BitmapFormat.PNG);
@@ -51,14 +51,39 @@ If you change any of it, your tests must also cover:
 
 ### 4. A runnable demo
 
-Add a small class to `xchart-demo` that shows the fix or feature:
+Add a small class to `xchart-demo` that draws the chart showing the flaw (or the new feature). The same class produces both screenshots: run it on `develop` for the "before" image and on your branch for the "after" image.
 
-| Change | Package | Class name |
+| Change | Folder | Class name |
 |---|---|---|
-| Fixes a numbered issue | `org.knowm.xchart.standalone.issues` | `TestForIssue123` |
-| Feature with no issue | `org.knowm.xchart.standalone.prs` | `TestForPR123` |
+| Fixes a numbered issue | [`xchart-demo/src/main/java/org/knowm/xchart/standalone/issues/`](xchart-demo/src/main/java/org/knowm/xchart/standalone/issues) | `TestForIssue123` (the issue number) |
+| Feature with no issue | [`xchart-demo/src/main/java/org/knowm/xchart/standalone/prs/`](xchart-demo/src/main/java/org/knowm/xchart/standalone/prs) | `TestForPR123` (the pull request number) |
 
-It needs a `main` method that displays the chart and a `public static getChart()` method that builds and returns it without opening a window. This is also the easiest way to produce your screenshots.
+There are over a hundred examples in the `issues` folder to copy from. The class needs a `main` method that displays the chart and a `public static getChart()` method that builds and returns it without opening a window:
+
+```java
+package org.knowm.xchart.standalone.issues;
+
+public class TestForIssue123 {
+
+  public static void main(String[] args) {
+    new SwingWrapper<>(getChart()).displayChart();
+  }
+
+  /** Builds the chart that shows the problem. No window is opened here. */
+  public static XYChart getChart() {
+    XYChart chart = new XYChartBuilder().width(800).height(600).title("Issue 123").build();
+    chart.addSeries("a", new double[] {1, 2, 3}, new double[] {1, 2, 3});
+    return chart;
+  }
+}
+```
+
+To run it (the demo module uses the installed `xchart` jar, so install that first):
+
+```sh
+mvn install -pl xchart -DskipTests
+mvn exec:java -Djava.awt.headless=false -pl xchart-demo -Dexec.mainClass=org.knowm.xchart.standalone.issues.TestForIssue123
+```
 
 ## Design rules
 
