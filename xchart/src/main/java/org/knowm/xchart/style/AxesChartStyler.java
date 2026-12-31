@@ -422,7 +422,9 @@ public abstract class AxesChartStyler extends Styler {
   }
 
   /**
-   * set the spacing (in pixels) between tick marks for the X-Axis
+   * Sets the spacing hint in pixels between X-axis ticks. For equally spaced numeric XY data, hints
+   * above the theme setting thin the existing ticks while keeping them on sample positions. If only
+   * two ticks remain, they can be closer than requested.
    *
    * @param xAxisTickMarkSpacingHint
    */
