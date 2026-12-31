@@ -1,6 +1,7 @@
 package org.knowm.xchart.internal.chartpart;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
@@ -11,6 +12,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.Calendar;
+import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
@@ -19,8 +21,11 @@ import java.util.TimeZone;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.knowm.xchart.AnnotationLine;
 import org.knowm.xchart.BitmapEncoder;
+import org.knowm.xchart.BubbleChart;
+import org.knowm.xchart.CategoryChart;
 import org.knowm.xchart.XYChart;
 import org.knowm.xchart.XYChartBuilder;
 import org.knowm.xchart.style.AxesChartStyler;
@@ -134,7 +139,7 @@ public class AxisTickCalculatorDateTest {
     Date end = Date.from(Instant.parse("1980-12-10T00:00:00Z"));
     chart.addSeries("s1", List.of(start, end), List.of(10, 20));
 
-    BitmapEncoder.getBufferedImage(chart);
+    assertTimeoutPreemptively(Duration.ofSeconds(15), () -> BitmapEncoder.getBufferedImage(chart));
 
     Axis_X<?, ?> axis = chart.axisPair.getXAxis();
     AxisTickCalculator ticks = axis.getAxisTickCalculator();
@@ -224,6 +229,130 @@ public class AxisTickCalculatorDateTest {
         new AxisTickCalculator_Date(Axis_.Direction.X, 1000, min, max, dateStyler());
 
     assertThat(ticks.tickLabels).startsWith("1500", "2000", "2500").endsWith("7000", "7500");
+  }
+
+  @ParameterizedTest
+  @CsvSource({"200, 150", "800, 600", "2000, 1500"})
+  public void shouldAlignTheYearTickWithTheJanuaryPointBeforeTheEpoch(int width, int height) {
+    XYChart chart = new XYChart(width, height);
+    chart.getStyler().setLegendVisible(false);
+    chart.getStyler().setTimezone(TimeZone.getTimeZone("UTC"));
+    chart.getStyler().setLocale(Locale.UK);
+    chart.getStyler().setDatePattern("yyyy");
+    chart.getStyler().setXAxisTickMarkSpacingHint(50);
+    chart.addSeries(
+        "dates",
+        List.of(
+            LocalDate.of(1950, 1, 1),
+            LocalDate.of(1955, 1, 1),
+            LocalDate.of(1960, 1, 1),
+            LocalDate.of(1970, 1, 1)),
+        List.of(-1.0, Double.NaN, 0.0, 1.0));
+
+    assertThat(render(chart).getToolTipDataList())
+        .extracting(p -> p.xValue)
+        .containsExactly("1950", "1960", "1970");
+    Axis_X<?, ?> axis = chart.axisPair.getXAxis();
+    AxisTickCalculator ticks = axis.getAxisTickCalculator();
+    int index = ticks.getTickLabels().indexOf("1960");
+    assertThat(index).isNotNegative();
+    long january = Instant.parse("1960-01-01T00:00:00Z").toEpochMilli();
+    assertThat(axis.getBounds().getX() + ticks.getTickLocations().get(index))
+        .isCloseTo(chart.getScreenXFromChart(january), within(1e-8));
+  }
+
+  @Test
+  public void shouldPaintAnEmptyPlotButRejectAnEmptySeries() {
+    XYChart chart = new XYChart(200, 150);
+    assertThat(render(chart).getToolTipDataList()).isEmpty();
+    Axis_X<?, ?> axis = chart.axisPair.getXAxis();
+    assertThat(axis.getMin()).isEqualTo(-1.0);
+    assertThat(axis.getMax()).isEqualTo(1.0);
+    assertThatThrownBy(() -> chart.addSeries("empty", new double[0], new double[0]))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("Y-Axis data cannot be empty");
+  }
+
+  @Test
+  public void shouldCenterTheEpochTickWhenDateBoundsAreUnset() {
+    AxesChartStyler styler = dateStyler();
+    styler.setDatePattern("yyyy-MM-dd");
+    AxisTickCalculator_Date ticks =
+        new AxisTickCalculator_Date(
+            Axis_.Direction.X, 1000, Double.MAX_VALUE, -Double.MAX_VALUE, styler);
+    assertThat(ticks.tickLabels).containsExactly("1970-01-01");
+    assertThat(ticks.tickLocations).containsExactly(500.0);
+  }
+
+  @ParameterizedTest
+  @ValueSource(ints = {1, 3})
+  public void shouldCenterPointsWhenAllDatesAreTheSame(int count) {
+    XYChart chart = new XYChart(800, 600);
+    chart.addSeries(
+        "epoch", Collections.nCopies(count, new Date(0)), Collections.nCopies(count, 0));
+
+    PlotInteractionData data = render(chart);
+    assertThat(data.getToolTipDataList())
+        .hasSize(count)
+        .allSatisfy(
+            point -> {
+              assertThat(point.x).isCloseTo(data.getPlotBounds().getCenterX(), within(1e-8));
+              assertThat(point.y).isCloseTo(data.getPlotBounds().getCenterY(), within(1e-8));
+            });
+  }
+
+  @Test
+  public void shouldKeepMillisecondTicksAcrossTheEpoch() {
+    AxisTickCalculator_Date ticks =
+        assertTimeoutPreemptively(
+            Duration.ofSeconds(5),
+            () -> new AxisTickCalculator_Date(Axis_.Direction.X, 1000, -1, 0, dateStyler()));
+    assertThat(ticks.tickLabels).containsSequence("59.999", "00.000");
+    assertThat(ticks.tickLocations.get(ticks.tickLabels.indexOf("00.000"))).isEqualTo(950.0);
+  }
+
+  @Test
+  public void shouldSpaceUnevenDatesEquallyOnACategoryChart() {
+    CategoryChart chart = new CategoryChart(800, 600);
+    chart.getStyler().setTimezone(TimeZone.getTimeZone("UTC"));
+    chart.getStyler().setLocale(Locale.UK);
+    chart.getStyler().setDatePattern("yyyy");
+    chart.addSeries(
+        "dates",
+        List.of(
+            new Date(0),
+            Date.from(Instant.parse("1971-01-01T00:00:00Z")),
+            Date.from(Instant.parse("2000-01-01T00:00:00Z"))),
+        List.of(1, 2, 3));
+
+    BitmapEncoder.getBufferedImage(chart);
+    AxisTickCalculator ticks = chart.axisPair.getXAxis().getAxisTickCalculator();
+    assertThat(ticks.getTickLabels()).containsExactly("1970", "1971", "2000");
+    List<Double> x = ticks.getTickLocations();
+    assertThat(x.get(1) - x.get(0)).isCloseTo(x.get(2) - x.get(1), within(1e-8));
+  }
+
+  @Test
+  public void shouldCenterTheMiddleBubbleOnLogarithmicXAndLinearYAxes() {
+    BubbleChart chart = new BubbleChart(800, 600);
+    chart.getStyler().setXAxisLogarithmic(true);
+    chart.addSeries(
+        "bubbles", new double[] {1, 10, 100}, new double[] {-1, 0, 1}, new double[] {8, 8, 8});
+
+    List<PlotInteractionData.ToolTipData> points = render(chart).getToolTipDataList();
+    assertThat(points).hasSize(3);
+    assertThat(points.get(1).x)
+        .isStrictlyBetween(points.get(0).x, points.get(2).x)
+        .isCloseTo((points.get(0).x + points.get(2).x) / 2, within(1e-8));
+    assertThat(points.get(1).y)
+        .isStrictlyBetween(points.get(2).y, points.get(0).y)
+        .isCloseTo((points.get(0).y + points.get(2).y) / 2, within(1e-8));
+  }
+
+  private static PlotInteractionData render(Chart<?, ?> chart) {
+    chart.enableInteractionData();
+    BitmapEncoder.getBufferedImage(chart);
+    return chart.getInteractionData();
   }
 
   private static AxesChartStyler dateStyler() {
