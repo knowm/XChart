@@ -3,7 +3,6 @@ package org.knowm.xchart.internal.chartpart;
 import java.awt.Graphics2D;
 import java.awt.geom.Rectangle2D;
 import java.util.Arrays;
-import java.util.List;
 import java.util.TreeMap;
 
 import org.knowm.xchart.CategorySeries;
@@ -358,11 +357,7 @@ public class AxisPair<ST extends AxesChartStyler, S extends AxesChartSeries> imp
       // render style.
       if (categoryStyler.isStacked() && !chart.getSeriesMap().isEmpty()) {
 
-        AxesChartSeriesCategory axesChartSeries =
-            (AxesChartSeriesCategory) chart.getSeriesMap().values().iterator().next();
-        List<?> categories = (List<?>) axesChartSeries.getXData();
-
-        int numCategories = categories.size();
+        int numCategories = xAxis.getCategories().size();
         double[] accumulatedStackOffsetPos = new double[numCategories];
         double[] accumulatedStackOffsetNeg = new double[numCategories];
 

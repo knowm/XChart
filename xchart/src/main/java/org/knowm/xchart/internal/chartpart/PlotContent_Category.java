@@ -44,7 +44,7 @@ public class PlotContent_Category<ST extends CategoryStyler, S extends CategoryS
     double xTickSpace = stylerCategory.getPlotContentSize() * getBounds().getWidth();
     double xLeftMargin = Utils.getTickStartOffset(getBounds().getWidth(), xTickSpace);
     Map<String, S> seriesMap = chart.getSeriesMap();
-    int numCategories = seriesMap.values().iterator().next().getXData().size();
+    int numCategories = axesChart.getXAxis().getCategories().size();
     double gridStep = xTickSpace / numCategories;
 
     // Y-Axis
