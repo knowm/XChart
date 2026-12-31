@@ -103,7 +103,8 @@ public class BoxPlotDataCalculator<ST extends AxesChartStyler, S extends AxesCha
     int previousItem = (int) Math.floor(qiP);
     int previousItem_index = previousItem == 0 ? 0 : previousItem - 1;
     int nextItem = (int) Math.ceil(qiP);
-    int nextItem_index = data.length == 1 ? 0 : nextItem - 1;
+    // Ranks are one-based. NP needs the following sample even when the rank is integral.
+    int nextItem_index = Math.min(previousItem, data.length - 1);
     final double qi;
     if (BoxplotCalCulationMethod.NP == boxplotCalCulationMethod) {
       if (previousItem == nextItem) {
