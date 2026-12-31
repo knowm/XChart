@@ -689,6 +689,12 @@ public abstract class Styler {
 
   // Tool Tips ///////////////////////////////
 
+  /** Selects the multiline painter when the hover label contains a line break. */
+  public Runnable selectHoverToolTipPainter(
+      String label, Runnable singleLinePainter, Runnable multiLinePainter) {
+    return label.contains(System.lineSeparator()) ? multiLinePainter : singleLinePainter;
+  }
+
   public Color getToolTipBackgroundColor() {
 
     return toolTipBackgroundColor;

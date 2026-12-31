@@ -13,9 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import org.knowm.xchart.ToolTipType;
-import org.knowm.xchart.style.BoxStyler;
 import org.knowm.xchart.style.HorizontalBarStyler;
-import org.knowm.xchart.style.OHLCStyler;
 import org.knowm.xchart.style.Styler;
 
 // TODO make the background color the same color as the series??
@@ -118,17 +116,11 @@ public class ToolTips extends MouseAdapter implements ChartPart {
       }
     }
 
-    // TODO need this null check??
-    if (tooltip != null) { // dataPoint was created in mouse move, need to render it
-      // multi-line labels (Box/OHLC defaults, or custom labels containing line separators) get
-      // the multi-line treatment; everything else is painted as a single line
-      if (styler instanceof BoxStyler
-          || styler instanceof OHLCStyler
-          || tooltip.label.contains(System.lineSeparator())) {
-        paintMultiLineToolTip(g);
-      } else {
-        paintToolTip(g, tooltip);
-      }
+    if (tooltip != null) {
+      styler
+          .selectHoverToolTipPainter(
+              tooltip.label, () -> paintToolTip(g, tooltip), () -> paintMultiLineToolTip(g))
+          .run();
     }
   }
 

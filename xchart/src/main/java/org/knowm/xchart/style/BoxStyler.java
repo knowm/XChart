@@ -14,6 +14,12 @@ public class BoxStyler extends AxesChartStyler {
   }
 
   @Override
+  public Runnable selectHoverToolTipPainter(
+      String label, Runnable singleLinePainter, Runnable multiLinePainter) {
+    return multiLinePainter;
+  }
+
+  @Override
   public void setTheme(Theme theme) {
 
     this.theme = theme;

@@ -15,6 +15,12 @@ public class OHLCStyler extends AxesChartStyler {
   }
 
   @Override
+  public Runnable selectHoverToolTipPainter(
+      String label, Runnable singleLinePainter, Runnable multiLinePainter) {
+    return multiLinePainter;
+  }
+
+  @Override
   protected void setAllStyles() {
 
     super.setAllStyles();

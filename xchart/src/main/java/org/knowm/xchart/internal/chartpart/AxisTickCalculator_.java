@@ -270,39 +270,7 @@ public abstract class AxisTickCalculator_ implements AxisTickCalculator {
 
       // System.out.println("tickSpacingHint: " + tickSpacingHint);
 
-      // gridStepHint --> significand * 10 ** exponent
-      // e.g. 724.1 --> 7.241 * 10 ** 2
-      double significand = span / tickSpace * tickSpacingHint;
-      int exponent = 0;
-      if (significand == 0) {
-        exponent = 1;
-      } else if (significand < 1) {
-        while (significand < 1) {
-          significand *= 10.0;
-          exponent--;
-        }
-      } else {
-        while (significand >= 10 || significand == Double.NEGATIVE_INFINITY) {
-          significand /= 10.0;
-          exponent++;
-        }
-      }
-
-      // calculate the grid step width hint.
-      double gridStep;
-      if (significand > 7.5) {
-        // gridStep = 10.0 * 10 ** exponent
-        gridStep = 10.0 * Utils.pow(10, exponent);
-      } else if (significand > 3.5) {
-        // gridStep = 5.0 * 10 ** exponent
-        gridStep = 5.0 * Utils.pow(10, exponent);
-      } else if (significand > 1.5) {
-        // gridStep = 2.0 * 10 ** exponent
-        gridStep = 2.0 * Utils.pow(10, exponent);
-      } else {
-        // gridStep = 1.0 * 10 ** exponent
-        gridStep = Utils.pow(10, exponent);
-      }
+      double gridStep = getGridStep(tickSpace, span, tickSpacingHint);
 
       //////////////////////////
       // System.out.println("******************");
@@ -410,6 +378,43 @@ public abstract class AxisTickCalculator_ implements AxisTickCalculator {
       tickLocations.clear();
       tickLocations.addAll(keptLocations);
     }
+  }
+
+  private double getGridStep(double tickSpace, double span, int tickSpacingHint) {
+    // gridStepHint --> significand * 10 ** exponent
+    // e.g. 724.1 --> 7.241 * 10 ** 2
+    double significand = span / tickSpace * tickSpacingHint;
+    int exponent = 0;
+    if (significand == 0) {
+      exponent = 1;
+    } else if (significand < 1) {
+      while (significand < 1) {
+        significand *= 10.0;
+        exponent--;
+      }
+    } else {
+      while (significand >= 10 || significand == Double.NEGATIVE_INFINITY) {
+        significand /= 10.0;
+        exponent++;
+      }
+    }
+
+    // calculate the grid step width hint.
+    double gridStep;
+    if (significand > 7.5) {
+      // gridStep = 10.0 * 10 ** exponent
+      gridStep = 10.0 * Utils.pow(10, exponent);
+    } else if (significand > 3.5) {
+      // gridStep = 5.0 * 10 ** exponent
+      gridStep = 5.0 * Utils.pow(10, exponent);
+    } else if (significand > 1.5) {
+      // gridStep = 2.0 * 10 ** exponent
+      gridStep = 2.0 * Utils.pow(10, exponent);
+    } else {
+      // gridStep = 1.0 * 10 ** exponent
+      gridStep = Utils.pow(10, exponent);
+    }
+    return gridStep;
   }
 
   private boolean areValuesEquallySpaced(List<Double> values) {
