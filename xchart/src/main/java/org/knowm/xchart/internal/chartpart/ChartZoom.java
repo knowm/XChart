@@ -7,7 +7,6 @@ import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.Rectangle2D;
-
 import org.knowm.xchart.OHLCSeries;
 import org.knowm.xchart.XChartPanel;
 import org.knowm.xchart.internal.series.AxesChartSeriesNumerical;
@@ -30,18 +29,19 @@ public class ChartZoom extends MouseAdapter implements ChartPart, ActionListener
    * @param xChartPanel
    * @param resetString
    */
-  public ChartZoom(
-      AxesChart<?, ?> chart,
-      XChartPanel<?> xChartPanel,
-      String resetString) {
+  public ChartZoom(AxesChart<?, ?> chart, XChartPanel<?> xChartPanel, String resetString) {
 
+    this(chart, xChartPanel, new ChartButton(xChartPanel, resetString));
+  }
+
+  ChartZoom(AxesChart<?, ?> chart, XChartPanel<?> xChartPanel, ChartButton button) {
     x1 = -1;
     x2 = -1;
 
     this.xChartPanel = xChartPanel;
     this.chart = chart;
 
-    resetButton = new ChartButton(xChartPanel, resetString);
+    resetButton = button;
     resetButton.addActionListener(this);
     resetButton.setVisible(false);
   }

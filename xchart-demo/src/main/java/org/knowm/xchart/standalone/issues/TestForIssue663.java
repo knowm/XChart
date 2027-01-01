@@ -1,13 +1,15 @@
 package org.knowm.xchart.standalone.issues;
 
 import java.awt.event.MouseWheelEvent;
+import java.util.Arrays;
 import java.util.Locale;
+import java.util.stream.IntStream;
 import javax.swing.JFrame;
 import javax.swing.WindowConstants;
+import org.knowm.xchart.XChartPanel;
 import org.knowm.xchart.XYChart;
 import org.knowm.xchart.XYChartBuilder;
 import org.knowm.xchart.XYSeries;
-import org.knowm.xchart.XChartPanel;
 import org.knowm.xchart.internal.chartpart.AxesChart;
 import org.knowm.xchart.internal.chartpart.ChartButton;
 import org.knowm.xchart.internal.chartpart.ChartZoom;
@@ -25,8 +27,8 @@ import org.knowm.xchart.internal.chartpart.ChartZoom;
  * </ul>
  *
  * <p>Drag a range to zoom, scroll to zoom around the cursor, and press the reset button,
- * double-click, or Escape to restore the full series. Position, font and colors of the reset
- * button stay on {@link org.knowm.xchart.ChartButtonConfig}.
+ * double-click, or Escape to restore the full series. Position, font and colors of the reset button
+ * stay on {@link org.knowm.xchart.ChartButtonConfig}.
  */
 public class TestForIssue663 {
 
@@ -53,13 +55,8 @@ public class TestForIssue663 {
   /** Constructs and returns the chart without launching a window (headless-safe). */
   public static XYChart getChart() {
 
-    int n = 400;
-    double[] xData = new double[n];
-    double[] yData = new double[n];
-    for (int i = 0; i < n; i++) {
-      xData[i] = i;
-      yData[i] = Math.sin(i / 12.0) * 10 + i / 40.0;
-    }
+    double[] xData = IntStream.range(0, 400).asDoubleStream().toArray();
+    double[] yData = Arrays.stream(xData).map(x -> Math.sin(x / 12.0) * 10 + x / 40.0).toArray();
 
     XYChart chart =
         new XYChartBuilder()
@@ -177,17 +174,8 @@ public class TestForIssue663 {
 
     private double[] visibleXRange() {
 
-      double min = Double.POSITIVE_INFINITY;
-      double max = Double.NEGATIVE_INFINITY;
-      for (Object series : chart.getSeriesCollection()) {
-        if (!(series instanceof XYSeries)) {
-          continue;
-        }
-        XYSeries xySeries = (XYSeries) series;
-        min = Math.min(min, xySeries.getXMin());
-        max = Math.max(max, xySeries.getXMax());
-      }
-      return new double[] {min, max};
+      XYSeries series = (XYSeries) chart.getSeriesCollection().iterator().next();
+      return new double[] {series.getXMin(), series.getXMax()};
     }
   }
 }

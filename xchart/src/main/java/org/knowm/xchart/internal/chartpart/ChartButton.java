@@ -11,9 +11,7 @@ import java.awt.font.FontRenderContext;
 import java.awt.font.TextLayout;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Rectangle2D;
-
 import javax.swing.event.EventListenerList;
-
 import org.knowm.xchart.ChartButtonConfig;
 import org.knowm.xchart.XChartPanel;
 
@@ -49,12 +47,15 @@ public class ChartButton extends MouseAdapter implements ChartPart {
    */
   public ChartButton(XChartPanel<?> xChartPanel, String text) {
 
-    this.text = text;
-
-    chartButtonConfig = xChartPanel.getChartButtonConfig();
+    this(xChartPanel.getChartButtonConfig(), text);
 
     xChartPanel.addMouseListener(this);
     xChartPanel.addMouseMotionListener(this);
+  }
+
+  ChartButton(ChartButtonConfig config, String text) {
+    this.chartButtonConfig = config;
+    this.text = text;
   }
 
   public void addActionListener(ActionListener l) {
@@ -180,13 +181,11 @@ public class ChartButton extends MouseAdapter implements ChartPart {
         yOffset = bounds.getY() + boundsHeight - heightAdjustment;
         break;
       case InsideN:
-        xOffset =
-            bounds.getX() + boundsWidth / 2 - textWidth / 2 - chartButtonConfig.getMargin();
+        xOffset = bounds.getX() + boundsWidth / 2 - textWidth / 2 - chartButtonConfig.getMargin();
         yOffset = bounds.getY() + chartButtonConfig.getMargin();
         break;
       case InsideS:
-        xOffset =
-            bounds.getX() + boundsWidth / 2 - textWidth / 2 - chartButtonConfig.getMargin();
+        xOffset = bounds.getX() + boundsWidth / 2 - textWidth / 2 - chartButtonConfig.getMargin();
         yOffset = bounds.getY() + boundsHeight - heightAdjustment;
         break;
       default:

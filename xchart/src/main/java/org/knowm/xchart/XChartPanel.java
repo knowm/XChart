@@ -25,7 +25,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
-
 import javax.swing.AbstractAction;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
@@ -37,7 +36,6 @@ import javax.swing.JTextField;
 import javax.swing.KeyStroke;
 import javax.swing.UIManager;
 import javax.swing.filechooser.FileFilter;
-
 import org.knowm.xchart.BitmapEncoder.BitmapFormat;
 import org.knowm.xchart.VectorGraphicsEncoder.VectorGraphicsFormat;
 import org.knowm.xchart.internal.chartpart.AxesChart;
@@ -211,8 +209,8 @@ public class XChartPanel<T extends Chart<?, ?>> extends JPanel {
   /**
    * Registers a listener that is notified when the mouse hovers over, leaves, or clicks an
    * individual rendered data point (bar, marker, bubble, etc.). Collision detection reuses the
-   * per-data-point hit shapes that drive the hover-tooltip feature, so it works for every chart type
-   * and does not require tooltips to be enabled.
+   * per-data-point hit shapes that drive the hover-tooltip feature, so it works for every chart
+   * type and does not require tooltips to be enabled.
    *
    * @param listener the listener to add (must not be null)
    */
@@ -286,8 +284,8 @@ public class XChartPanel<T extends Chart<?, ?>> extends JPanel {
   /**
    * Creates the zoom handler installed when zoom is enabled. Override this to supply a custom
    * {@link ChartZoom}, for example one that loads more data in {@code filterXByScreen} or that
-   * implements wheel zoom by overriding {@code mouseWheelMoved} and returning true from
-   * {@link ChartZoom#isWheelZoomEnabled()}.
+   * implements wheel zoom by overriding {@code mouseWheelMoved} and returning true from {@link
+   * ChartZoom#isWheelZoomEnabled()}.
    *
    * @param chart the axes chart being zoomed
    * @param panel the panel the handler is installed on
@@ -322,7 +320,8 @@ public class XChartPanel<T extends Chart<?, ?>> extends JPanel {
       this.removeMouseListener(chartZoom.getResetButton());
       this.removeMouseMotionListener(chartZoom.getResetButton());
       chartZoom = null;
-      this.getInputMap(WHEN_IN_FOCUSED_WINDOW).remove(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0));
+      this.getInputMap(WHEN_IN_FOCUSED_WINDOW)
+          .remove(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0));
       this.getActionMap().remove("resetZoom");
     }
 
