@@ -83,7 +83,8 @@ public class PlotContent_OHLC<ST extends AxesChartStyler, S extends OHLCSeries>
 
         for (int i = 0; i < xData.length; i++) {
 
-          double x = xData[i];
+          double xOrig = xData[i];
+          double x = xOrig;
           if (ohlcStyler.isXAxisLogarithmic()) {
             x = Math.log10(x);
           }
@@ -146,7 +147,7 @@ public class PlotContent_OHLC<ST extends AxesChartStyler, S extends OHLCSeries>
                 .addToolTip(
                     xOffset,
                     yOffset,
-                    axesChart.getXAxisFormat().format(x),
+                    axesChart.getXAxisFormat().format(xOrig),
                     axesChart.getYAxisFormat(series.getYAxisDecimalPattern()).format(yOrig))
                 .withSeries(series, i);
           }
@@ -166,7 +167,8 @@ public class PlotContent_OHLC<ST extends AxesChartStyler, S extends OHLCSeries>
 
         for (int i = 0; i < xData.length; i++) {
 
-          double x = xData[i];
+          double xOrig = xData[i];
+          double x = xOrig;
           if (ohlcStyler.isXAxisLogarithmic()) {
             x = Math.log10(x);
           }
@@ -308,11 +310,11 @@ public class PlotContent_OHLC<ST extends AxesChartStyler, S extends OHLCSeries>
 
             StringBuilder sb = new StringBuilder();
             if (series.getVolumeData() != null) {
-              sb.append(axesChart.getXAxisFormat().format(x));
+              sb.append(axesChart.getXAxisFormat().format(xOrig));
               sb.append(System.lineSeparator()).append("Volume: " + series.getVolumeData()[i]);
               sb.append(System.lineSeparator()).append(" ").append(System.lineSeparator());
             }
-            sb.append(axesChart.getXAxisFormat().format(x));
+            sb.append(axesChart.getXAxisFormat().format(xOrig));
             sb.append(System.lineSeparator()).append(series.getName()).append(":");
             sb.append(System.lineSeparator())
                 .append("open: ")

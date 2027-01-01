@@ -21,9 +21,16 @@ jobs:
         distribution: 'adopt'
     - name: Build with Maven
       run: mvn clean install --no-transfer-progress --batch-mode --settings etc/settings.xml -Dfmt.skip=true
-    - name: Deploy with Maven
+    - name: Read project version
+      id: version
+      run: echo "version=$(mvn help:evaluate -Dexpression=project.version -q -DforceStdout --non-recursive --settings etc/settings.xml)" >> "$GITHUB_OUTPUT"
+    # Only snapshots are deployed from CI. The "prepare release" commit pushed by the
+    # maven-release-plugin has a release version; deploying it here would upload unsigned
+    # artifacts to Maven Central, which rejects them. Releases are signed and published
+    # locally with release:perform.
+    - name: Deploy snapshot with Maven
       run: mvn clean deploy --no-transfer-progress --batch-mode --settings etc/settings.xml -Dfmt.skip=true;
-      if: github.repository_owner == 'knowm'
+      if: github.repository_owner == 'knowm' && endsWith(steps.version.outputs.version, '-SNAPSHOT')
       env:
         CI_DEPLOY_USERNAME: ${{ secrets.CI_DEPLOY_USERNAME }}
         CI_DEPLOY_PASSWORD: ${{ secrets.CI_DEPLOY_PASSWORD }}
