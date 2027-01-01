@@ -7,7 +7,6 @@ import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.Rectangle2D;
-
 import org.knowm.xchart.OHLCSeries;
 import org.knowm.xchart.XChartPanel;
 import org.knowm.xchart.internal.series.AxesChartSeriesNumerical;
@@ -30,20 +29,43 @@ public class ChartZoom extends MouseAdapter implements ChartPart, ActionListener
    * @param xChartPanel
    * @param resetString
    */
-  public ChartZoom(
-      AxesChart<?, ?> chart,
-      XChartPanel<?> xChartPanel,
-      String resetString) {
+  public ChartZoom(AxesChart<?, ?> chart, XChartPanel<?> xChartPanel, String resetString) {
 
+    this(chart, xChartPanel, new ChartButton(xChartPanel, resetString));
+  }
+
+  ChartZoom(AxesChart<?, ?> chart, XChartPanel<?> xChartPanel, ChartButton button) {
     x1 = -1;
     x2 = -1;
 
     this.xChartPanel = xChartPanel;
     this.chart = chart;
 
-    resetButton = new ChartButton(xChartPanel, resetString);
+    resetButton = button;
     resetButton.addActionListener(this);
     resetButton.setVisible(false);
+  }
+
+  /**
+   * Returns the reset button shown after a zoom. Callers can adjust its visibility; position, font
+   * and colors are configured through {@link org.knowm.xchart.ChartButtonConfig}.
+   *
+   * @return the reset button
+   */
+  public ChartButton getResetButton() {
+
+    return resetButton;
+  }
+
+  /**
+   * Override along with {@code mouseWheelMoved} to receive wheel events. By default, wheel events
+   * can scroll an enclosing scroll pane.
+   *
+   * @return whether the panel should register this handler as a wheel listener
+   */
+  public boolean isWheelZoomEnabled() {
+
+    return false;
   }
 
   public void resetZoom() {
@@ -76,7 +98,7 @@ public class ChartZoom extends MouseAdapter implements ChartPart, ActionListener
     // or 2. nothing should be drawn or 3. the zoom area
     //    should be drawn
 
-    if (resetButton.visible && (x1 == -1 || x2 == -1)) { //
+    if (resetButton.isVisible() && (x1 == -1 || x2 == -1)) { //
       resetButton.paint(g);
     } else if (x1 == -1 || x2 == -1) {
       return;
